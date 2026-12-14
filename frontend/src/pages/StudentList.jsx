@@ -1,40 +1,61 @@
 
-import { useState, useEffect } from "react";
-
-import {
-  getStudents,
-  deleteStudent,
-  updateStudent
-} from "../services/studentService";
+import React, { useEffect, useState } from "react";
+import { getStudents, deleteStudent } from "../services/studentService";
+import { useNavigate } from "react-router-dom";
 
 function StudentList() {
   const [students, setStudents] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const [editingId, setEditingId] = useState(null);
-
-  const [editForm, setEditForm] = useState({
-    name: "",
-    age: "",
-    course: "",
-    email: ""
-  });
+  const [selectedStudentIds, setSelectedStudentIds] = useState([]);
+  const navigate = useNavigate();
 
   // Fetch all students
   const fetchStudents = async () => {
     try {
-      const data = await getStudents();
-      setStudents(data);
+      const response = await getStudents();
+      setStudents(response);
     } catch (error) {
-      console.log("Error fetching students:", error);
-    } finally {
-      setLoading(false);
+      console.error("Error fetching students:", error);
+      alert("Unable to fetch students");
     }
   };
 
   useEffect(() => {
     fetchStudents();
   }, []);
+
+  // Select or unselect a student
+  const handleStudentSelection = (id) => {
+    setSelectedStudentIds((previousIds) =>
+      previousIds.includes(id)
+        ? previousIds.filter((studentId) => studentId !== id)
+        : [...previousIds, id]
+    );
+  };
+
+  // Move selected students to Batches
+  const handleMoveToBatch = () => {
+    if (selectedStudentIds.length === 0) {
+      alert("Please select students first!");
+      return;
+    }
+
+    const existingIds = JSON.parse(
+      localStorage.getItem("batchStudentIds") || "[]"
+    );
+
+    const updatedIds = [
+      ...new Set([...existingIds, ...selectedStudentIds])
+    ];
+
+    localStorage.setItem(
+      "batchStudentIds",
+      JSON.stringify(updatedIds)
+    );
+
+    alert("Selected students moved to Batches successfully!");
+
+    setSelectedStudentIds([]);
+  };
 
   // Delete student
   const handleDelete = async (id) => {
@@ -46,192 +67,95 @@ function StudentList() {
 
     try {
       await deleteStudent(id);
-
-      setStudents((previousStudents) =>
-        previousStudents.filter(
-          (student) => student._id !== id
-        )
-      );
-
       alert("Student deleted successfully!");
-    } catch (error) {
-      alert("Failed to delete student.");
-    }
-  };
-
-  // Load existing details into edit form
-  const handleEdit = (student) => {
-    setEditingId(student._id);
-
-    setEditForm({
-      name: student.name,
-      age: student.age,
-      course: student.course,
-      email: student.email
-    });
-  };
-
-  // Handle changes in edit form
-  const handleEditChange = (e) => {
-    setEditForm({
-      ...editForm,
-      [e.target.name]: e.target.value
-    });
-  };
-
-  // Update student
-  const handleUpdate = async (e) => {
-    e.preventDefault();
-
-    try {
-      await updateStudent(editingId, {
-        ...editForm,
-        age: Number(editForm.age)
-      });
-
-      alert("Student updated successfully!");
-
-      setEditingId(null);
-      await fetchStudents();
-
-    } catch (error) {
-      alert(
-        error.response?.data?.message ||
-        "Failed to update student."
+      setSelectedStudentIds((previousIds) =>
+        previousIds.filter((studentId) => studentId !== id)
       );
+      fetchStudents();
+    } catch (error) {
+      console.error("Error deleting student:", error);
+      alert("Unable to delete student");
     }
   };
-
-  if (loading) {
-    return <h3 className="text-center mt-5">Loading...</h3>;
-  }
 
   return (
-    <div className="container mt-5">
+    <div className="container-fluid">
+      <div className="d-flex justify-content-between align-items-center mb-4">
+        <h2>Student List</h2>
 
-      <h2 className="mb-4">Student List</h2>
+        <button
+          className="btn btn-primary"
+          onClick={() => navigate("/add-student")}
+        >
+          <i className="bi bi-plus-circle me-2"></i>
+          Add Student
+        </button>
+      </div>
 
-      {/* Edit Student Form */}
-      {editingId && (
-        <div className="card p-4 mb-4 shadow">
-          <h4 className="mb-3">Edit Student</h4>
+      <button
+        className="btn btn-success mb-3"
+        onClick={handleMoveToBatch}
+        disabled={selectedStudentIds.length === 0}
+      >
+        <i className="bi bi-collection me-2"></i>
+        Move to Batches ({selectedStudentIds.length})
+      </button>
 
-          <form onSubmit={handleUpdate}>
+      <div className="table-responsive">
+        <table className="table table-bordered table-hover align-middle">
+          <thead className="table-dark">
+            <tr>
+              <th>Select</th>
+              <th>Sl. No.</th>
+              <th>Name</th>
+              <th>Age</th>
+              <th>Course</th>
+              <th>Email</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
 
-            <div className="mb-3">
-              <label className="form-label">Name</label>
-              <input
-                type="text"
-                name="name"
-                className="form-control"
-                value={editForm.name}
-                onChange={handleEditChange}
-                required
-              />
-            </div>
+          <tbody>
+            {students.length > 0 ? (
+              students.map((student, index) => (
+                <tr key={student._id}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      className="form-check-input"
+                      checked={selectedStudentIds.includes(student._id)}
+                      onChange={() =>
+                        handleStudentSelection(student._id)
+                      }
+                    />
+                  </td>
 
-            <div className="mb-3">
-              <label className="form-label">Age</label>
-              <input
-                type="number"
-                name="age"
-                className="form-control"
-                value={editForm.age}
-                onChange={handleEditChange}
-                min="1"
-                required
-              />
-            </div>
+                  <td>{index + 1}</td>
+                  <td>{student.name}</td>
+                  <td>{student.age}</td>
+                  <td>{student.course}</td>
+                  <td>{student.email}</td>
 
-            <div className="mb-3">
-              <label className="form-label">Course</label>
-              <input
-                type="text"
-                name="course"
-                className="form-control"
-                value={editForm.course}
-                onChange={handleEditChange}
-                required
-              />
-            </div>
-
-            <div className="mb-3">
-              <label className="form-label">Email</label>
-              <input
-                type="email"
-                name="email"
-                className="form-control"
-                value={editForm.email}
-                onChange={handleEditChange}
-                required
-              />
-            </div>
-
-            <button type="submit" className="btn btn-success me-2">
-              Update Student
-            </button>
-
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setEditingId(null)}
-            >
-              Cancel
-            </button>
-
-          </form>
-        </div>
-      )}
-
-      {/* Student Table */}
-      <table className="table table-bordered table-striped">
-
-        <thead className="table-dark">
-          <tr>
-            <th>Name</th>
-            <th>Age</th>
-            <th>Course</th>
-            <th>Email</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {students.length > 0 ? (
-            students.map((student) => (
-              <tr key={student._id}>
-                <td>{student.name}</td>
-                <td>{student.age}</td>
-                <td>{student.course}</td>
-                <td>{student.email}</td>
-
-                <td>
-                  <button
-                    className="btn btn-warning btn-sm me-2"
-                    onClick={() => handleEdit(student)}
-                  >
-                    Edit
-                  </button>
-
-                  <button
-                    className="btn btn-danger btn-sm"
-                    onClick={() => handleDelete(student._id)}
-                  >
-                    Delete
-                  </button>
+                  <td>
+                    <button
+                      className="btn btn-danger btn-sm"
+                      onClick={() => handleDelete(student._id)}
+                    >
+                      <i className="bi bi-trash"></i> Delete
+                    </button>
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan="7" className="text-center">
+                  No students found
                 </td>
               </tr>
-            ))
-          ) : (
-            <tr>
-              <td colSpan="5" className="text-center">
-                No students found
-              </td>
-            </tr>
-          )}
-        </tbody>
-
-      </table>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

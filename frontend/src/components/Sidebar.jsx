@@ -24,6 +24,11 @@ function Sidebar() {
         Student List
       </NavLink>
 
+      <NavLink to="/batches" className="sidebar-link">
+      <i className="bi bi-collection me-2"></i>
+        Batches
+      </NavLink>
+
     </div>
   );
 }

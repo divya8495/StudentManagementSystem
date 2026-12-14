@@ -131,6 +131,55 @@ const getDashboardStats = async (req, res) => {
 };
 
 
+// MOVE SELECTED STUDENTS TO BATCHES
+const moveStudentsToBatch = async (req, res) => {
+    try {
+        const { studentIds } = req.body;
+
+        if (!Array.isArray(studentIds) || studentIds.length === 0) {
+            return res.status(400).json({
+                message: "Please select at least one student"
+            });
+        }
+
+        const result = await Student.updateMany(
+            { _id: { $in: studentIds } },
+            { $set: { inBatch: true } }
+        );
+
+        res.status(200).json({
+            message: "Students moved to Batches successfully!",
+            studentsMoved: result.modifiedCount
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: "Failed to move students",
+            error: error.message
+        });
+    }
+};
+
+
+// GET ALL STUDENTS IN BATCHES
+// const getBatchStudents = async (req, res) => {
+//     try {
+//         const students = await Student.find({
+//             inBatch: true
+//         }).sort({ createdAt: -1 });
+
+//         res.status(200).json(students);
+
+//     } catch (error) {
+//         res.status(500).json({
+//             message: "Failed to fetch batch students",
+//             error: error.message
+//         });
+//     }
+// };
+
+
+
 module.exports = {
     addStudent,
     getStudents,

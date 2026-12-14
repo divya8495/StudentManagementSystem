@@ -21,7 +21,11 @@ const studentSchema = new mongoose.Schema({
         type: String,
         required: true,
         unique: true
-    }
+    },
+//     inBatch: {
+//     type: Boolean,
+//     default: false
+// }
 });
 
 const Student = mongoose.model("Student", studentSchema);

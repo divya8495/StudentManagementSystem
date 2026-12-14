@@ -7,7 +7,7 @@ import Sidebar from "./components/Sidebar";
 import Dashboard from "./pages/Dashboard";
 import AddStudent from "./pages/AddStudent";
 import StudentList from "./pages/StudentList";
-
+import Batches from "./pages/Batches";
 import "./App.css";
 
 function App() {
@@ -24,6 +24,7 @@ function App() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/add-student" element={<AddStudent />} />
             <Route path="/students" element={<StudentList />} />
+            <Route path="/batches" element={<Batches />} />
           </Routes>
         </div>
 
